@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+{% set open = rows|selectattr('status', 'in', ['Not Started', 'In Progress'])|list %}
+{% set late = open|selectattr('due_date', 'lt', today)|list %}
+<div class="page-head">
+  <div>
+    <h1>Assignments</h1>
+    {% if rows %}
+      <p class="sub">{{ open|length }} still to do{% if late %}, <span class="late">{{ late|length }} overdue</span>{% endif %}. <a href="#today">Jump to today</a></p>
+    {% endif %}
+  </div>
+  <a class="btn" href="{{ url_for('create_assignment') }}">Add assignment</a>
+</div>
+
+{% if rows %}
+<table class="list">
+  <thead><tr>
+    <th>Due</th><th>Assignment</th><th>Status</th>
+    <th class="n">Est. hours</th><th class="n">Grade</th><th><span class="sr">Actions</span></th>
+  </tr></thead>
+  <tbody>
+  {% set ns = namespace(drawn=false) %}
+  {% for r in rows %}
+    {% if not ns.drawn and r.due_date >= today %}
+      {% set ns.drawn = true %}
+      <tr class="today-row" id="today"><td colspan="6"><div class="today-line">Today, {{ today|nice_date }}</div></td></tr>
+    {% endif %}
+    {% set is_late = r.status in ['Not Started', 'In Progress'] and r.due_date < today %}
+    <tr class="{{ 'past' if r.due_date < today and not is_late }}">
+      <td class="c-due">
+        <span class="date">{{ r.due_date|nice_date }}</span>
+        <span class="rel {{ 'late' if is_late }}">{{ 'overdue, ' if is_late }}{{ r.due_date|days_away }}</span>
+      </td>
+      <td class="c-title">
+        <span class="title">{{ r.title }}</span>
+        <span class="meta">{{ r.course }}, {{ r.category|lower }}</span>
+      </td>
+      <td class="c-status"><span class="mark s-{{ r.status|lower|replace(' ', '-') }}">{{ r.status }}</span></td>
+      <td class="n c-hours" data-label="Est. hours">{{ r.est_hours|num }}</td>
+      <td class="n c-grade" data-label="Grade">{{ r.grade|num }}</td>
+      <td class="c-actions">
+        <a href="{{ url_for('edit_assignment', aid=r.assignment_id) }}">Edit</a>
+        <form method="post" action="{{ url_for('delete_assignment', aid=r.assignment_id) }}"
+              onsubmit="return confirm('Delete “{{ r.title }}”? This can’t be undone.')">
+          <button class="link danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  {% if not ns.drawn %}
+    <tr class="today-row" id="today"><td colspan="6"><div class="today-line">Today, {{ today|nice_date }}. Nothing due after this.</div></td></tr>
+  {% endif %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty">
+  <p>No assignments yet. Add one and it will show up here, sorted by due date.</p>
+  <a class="btn" href="{{ url_for('create_assignment') }}">Add assignment</a>
+</div>
+{% endif %}
+{% endblock %}

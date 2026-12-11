@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+tracker.db
+DEMO_SCRIPT.md
+capcut_exports/
+.agents/

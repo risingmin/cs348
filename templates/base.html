@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Assignment Tracker{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="{{ url_for('home') }}">Assignment Tracker</a>
+    <nav>
+      {% set ep = request.endpoint or '' %}
+      <a href="{{ url_for('home') }}" {% if ep == 'home' %}aria-current="page"{% endif %}>Overview</a>
+      <a href="{{ url_for('assignments') }}" {% if ep not in ['home', 'report'] %}aria-current="page"{% endif %}>Assignments</a>
+      <a href="{{ url_for('report') }}" {% if ep == 'report' %}aria-current="page"{% endif %}>Report</a>
+    </nav>
+  </header>
+  <main>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+      <p class="flash {{ cat }}" role="status">{{ msg }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

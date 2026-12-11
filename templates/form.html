@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ mode }} assignment · Assignment Tracker{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('assignments') }}">Back to assignments</a>
+<h1>{{ 'Add an assignment' if mode == 'Add' else 'Edit assignment' }}</h1>
+
+<form method="post" class="sheet">
+  <label class="field">Title
+    <input name="title" required value="{{ a.title or '' }}" placeholder="e.g. HW4: Indexing" autofocus>
+  </label>
+
+  <div class="pair">
+    <label class="field">Course
+      {# Built from the DB: all_courses() runs SELECT ... FROM Courses #}
+      <select name="course_id" required>
+        {% for c in courses %}
+          <option value="{{ c.course_id }}" {% if a.course_id|string == c.course_id|string %}selected{% endif %}>
+            {{ c.code }}, {{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">Category
+      {# Built from the DB: all_categories() runs SELECT ... FROM Categories #}
+      <select name="category_id" required>
+        {% for c in categories %}
+          <option value="{{ c.category_id }}" {% if a.category_id|string == c.category_id|string %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <div class="pair">
+    <label class="field">Due date
+      <input type="date" name="due_date" required value="{{ a.due_date or '' }}">
+    </label>
+    <label class="field">Estimated hours
+      <input type="number" step="0.5" min="0" name="est_hours" required value="{{ a.est_hours if a.est_hours is not none else '' }}">
+    </label>
+  </div>
+
+  <fieldset class="field">
+    <legend>Status</legend>
+    <div class="seg">
+      {% set current = a.status or 'Not Started' %}
+      {% for s in statuses %}
+        <label class="s-{{ s|lower|replace(' ', '-') }}">
+          <input type="radio" name="status" value="{{ s }}" {% if current == s %}checked{% endif %}>
+          <span>{{ s }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <label class="field short">Grade
+    <input type="number" step="0.1" min="0" max="100" name="grade" value="{{ a.grade if a.grade is not none else '' }}">
+    <small>Out of 100. Leave blank until it’s graded.</small>
+  </label>
+
+  <div class="actions">
+    <button class="btn">{{ 'Add assignment' if mode == 'Add' else 'Save changes' }}</button>
+    <a href="{{ url_for('assignments') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

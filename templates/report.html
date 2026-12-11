@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Report · Assignment Tracker{% endblock %}
+{% block content %}
+<h1>Report</h1>
+
+<div class="report">
+<form method="get" class="filters" aria-label="Filters">
+  <label class="field">Course
+    <select name="course_id">
+      <option value="">All courses</option>
+      {% for c in courses %}
+        <option value="{{ c.course_id }}" {% if f.course_id == c.course_id|string %}selected{% endif %}>{{ c.code }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="field">Category
+    <select name="category_id">
+      <option value="">All categories</option>
+      {% for c in categories %}
+        <option value="{{ c.category_id }}" {% if f.category_id == c.category_id|string %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="field">Status
+    <select name="status">
+      <option value="">Any status</option>
+      {% for s in statuses %}<option {% if f.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <fieldset class="field">
+    <legend>Due between</legend>
+    <div class="pair tight stack">
+      <input type="date" name="date_from" value="{{ f.date_from or '' }}" aria-label="Due from">
+      <input type="date" name="date_to" value="{{ f.date_to or '' }}" aria-label="Due to">
+    </div>
+  </fieldset>
+  <fieldset class="field">
+    <legend>Grade between</legend>
+    <div class="pair tight">
+      <input type="number" step="0.1" name="grade_min" value="{{ f.grade_min or '' }}" placeholder="0" aria-label="Grade min">
+      <input type="number" step="0.1" name="grade_max" value="{{ f.grade_max or '' }}" placeholder="100" aria-label="Grade max">
+    </div>
+  </fieldset>
+  <div class="actions">
+    <button class="btn">Run report</button>
+    <a href="{{ url_for('report') }}">Clear filters</a>
+  </div>
+</form>
+
+<div class="results">
+  {% if stats.n %}
+  <p class="summary">
+    <strong>{{ stats.n }}</strong> {{ 'assignment matches' if stats.n == 1 else 'assignments match' }}.
+    <strong>{{ stats.done or 0 }}</strong> {{ 'is' if (stats.done or 0) == 1 else 'are' }} submitted or graded
+    ({{ stats.done_pct or 0 }}%), leaving <strong>{{ (stats.hours_left or 0)|num }} hours</strong> of work.
+    Estimates average {{ stats.avg_est }} hours{% if stats.avg_grade is not none %}, and grades average <strong>{{ stats.avg_grade }}</strong>{% endif %}.
+  </p>
+  <div class="progress" role="img" aria-label="{{ stats.done_pct or 0 }}% submitted or graded">
+    <span style="width: {{ stats.done_pct or 0 }}%"></span>
+  </div>
+  {% else %}
+  <p class="summary">No assignments match these filters. Try widening the date range or clearing a filter.</p>
+  {% endif %}
+
+  {% if by_course %}
+  <h2>By course</h2>
+  <div class="scroll"><table class="plain">
+    <thead><tr><th>Course</th><th class="n">Assignments</th><th class="n">Avg grade</th><th class="n">Total est. hours</th></tr></thead>
+    <tbody>{% for r in by_course %}
+      <tr><td><strong>{{ r.course }}</strong></td><td class="n">{{ r.n }}</td><td class="n">{{ r.avg_grade|num }}</td><td class="n">{{ r.total_est|num }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  {% if rows %}
+  <h2>Matching assignments</h2>
+  <div class="scroll"><table class="plain">
+    <thead><tr><th>Due</th><th>Assignment</th><th>Status</th><th class="n">Est. hours</th><th class="n">Grade</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr>
+        <td class="nowrap">{{ r.due_date|nice_date }}</td>
+        <td><span class="title">{{ r.title }}</span> <span class="meta">{{ r.course }}, {{ r.category|lower }}</span></td>
+        <td><span class="mark s-{{ r.status|lower|replace(' ', '-') }}">{{ r.status }}</span></td>
+        <td class="n">{{ r.est_hours|num }}</td>
+        <td class="n">{{ r.grade|num }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

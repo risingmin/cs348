@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Overview · Assignment Tracker{% endblock %}
+
+{% set OPEN = ['Not Started', 'In Progress'] %}
+
+{% macro item(r, note=None) %}
+<li class="item">
+  <div class="item-main">
+    <a class="title" href="{{ url_for('edit_assignment', aid=r.assignment_id) }}">{{ r.title }}</a>
+    <span class="meta">{{ r.course }} {{ r.category|lower }}, about {{ r.est_hours|num }} {{ 'hour' if r.est_hours == 1 else 'hours' }}{% if note %}, <span class="late">{{ note }}</span>{% endif %}</span>
+  </div>
+  <div class="item-side">
+    {% if r.status in ['Not Started', 'In Progress'] %}
+      <form method="post" action="{{ url_for('submit_assignment', aid=r.assignment_id) }}">
+        <button class="btn-quiet">Mark submitted</button>
+      </form>
+    {% endif %}
+    <span class="mark s-{{ r.status|lower|replace(' ', '-') }}">{{ r.status }}</span>
+  </div>
+</li>
+{% endmacro %}
+
+{% block content %}
+{% set soon_open = upcoming|selectattr('status', 'in', OPEN)|list %}
+
+<section class="hello">
+  <h1>{{ greeting }}, {{ name }}.</h1>
+  <p class="long-date">{{ long_date }}</p>
+  <p class="lede">
+    {% if overdue %}<span class="late">{{ overdue|length }} {{ 'assignment is' if overdue|length == 1 else 'assignments are' }} overdue.</span>{% endif %}
+    {% if soon_open %}{{ soon_open|length }} {{ 'assignment is' if soon_open|length == 1 else 'assignments are' }} due in the next 3 days.{% endif %}
+    {% if not overdue and not soon_open %}Nothing is overdue or due in the next 3 days.{% endif %}
+    {% if weeks[0].hours %}That’s {{ weeks[0].hours|num }} hours of work left this week.{% endif %}
+  </p>
+</section>
+
+<div class="overview">
+  <div class="col">
+    {% if overdue %}
+    <section class="block overdue">
+      <h2>Overdue</h2>
+      <ul class="items">
+        {% for r in overdue %}
+          {% set ago = r.due_date|days_away %}
+          {{ item(r, '1 day late' if ago == 'yesterday' else ago|replace(' ago', ' late')) }}
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="block">
+      <h2>Due in the next 3 days</h2>
+      {% for day, rows in upcoming|groupby('due_date') %}
+        {% set rel = day|days_away %}
+        {% set hrs = rows|selectattr('status', 'in', OPEN)|sum(attribute='est_hours') %}
+        <h3 class="day">
+          <span>{{ rel|capitalize if rel in ['today', 'tomorrow'] else day|nice_date }}</span>
+          {% if hrs %}<span class="day-hours">{{ hrs|num }} hours to do</span>{% endif %}
+        </h3>
+        <ul class="items">{% for r in rows %}{{ item(r) }}{% endfor %}</ul>
+      {% else %}
+        <p class="quiet">
+          Nothing due in the next 3 days.
+          {% if next_up %}Next up is <a href="{{ url_for('edit_assignment', aid=next_up.assignment_id) }}">{{ next_up.title }}</a>
+          for {{ next_up.course }}, due {{ next_up.due_date|nice_date }} ({{ next_up.due_date|days_away }}).{% endif %}
+        </p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="block">
+      <h2>Courses</h2>
+      <ul class="courses">
+        {% for c in courses %}
+        <li>
+          <a class="course" href="{{ url_for('report', course_id=c.course_id) }}">
+            <span class="course-name"><strong>{{ c.code }}</strong> {{ c.title }}</span>
+            <span class="bar" aria-hidden="true"><span style="width: {{ ((c.done / c.n * 100) if c.n else 0)|round(1) }}%"></span></span>
+            <span class="meta">
+              {{ c.done }} of {{ c.n }} done{% if c.avg_grade is not none %}, average {{ c.avg_grade|num }}{% endif %}.
+              {% if c.next_title %}Next: {{ c.next_title }}, {{ c.next_due|days_away }}.{% else %}Nothing left to do.{% endif %}
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2>Workload</h2>
+      <p class="quiet small">Hours of unfinished work, by the week it’s due.</p>
+      <ul class="weeks">
+        {% for w in weeks %}
+        <li>
+          <span class="week-label">{{ w.label }}</span>
+          <span class="bar work" aria-hidden="true"><span style="width: {{ ((w.hours / max_hours * 100) if max_hours else 0)|round(1) }}%"></span></span>
+          <span class="week-hours">{{ w.hours|num }} h</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% if grades %}
+    <section class="block">
+      <h2>Latest grades</h2>
+      <ul class="grades">
+        {% for g in grades %}
+        <li><span><span class="title">{{ g.title }}</span> <span class="meta">{{ g.course }}</span></span><span class="grade">{{ g.grade|num }}</span></li>
+        {% endfor %}
+      </ul>
+      <p class="small"><a href="{{ url_for('report') }}">See the full report</a></p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
